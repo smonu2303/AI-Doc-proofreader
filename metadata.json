@@ -1,0 +1,5 @@
+{
+  "name": "2.0 The AI Proofreader by Glitch AI Solutions",
+  "description": "An intelligent AI proofreader that highlights spelling and grammar mistakes directly on document pages. Upload a PDF, and the application uses AI to identify and visually flag errors for easy review.",
+  "requestFramePermissions": []
+}

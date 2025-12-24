@@ -1,0 +1,246 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The AI Proofreader - Highlights Errors in Color</title>
+
+    <!-- Link Preview Meta Tags -->
+    <meta property="og:title" content="The AI Proofreader" />
+    <meta property="og:description" content="An intelligent AI proofreader that highlights spelling mistakes in yellow and grammar errors in blue directly on your PDF pages." />
+    <meta property="og:image" content="https://i.imgur.com/v8pA7iV.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The AI Proofreader" />
+    <meta name="twitter:description" content="An intelligent AI proofreader that highlights spelling mistakes in yellow and grammar errors in blue directly on your PDF pages." />
+    <meta name="twitter:image" content="https://i.imgur.com/v8pA7iV.png" />
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib/dist/pdf-lib.min.js"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "@/": "./",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.29.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "framer-motion": "https://aistudiocdn.com/framer-motion@^11.3.11",
+    "clsx": "https://aistudiocdn.com/clsx@^2.1.1",
+    "tailwind-merge": "https://aistudiocdn.com/tailwind-merge@^2.4.0",
+    "firebase/app": "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
+    "firebase/auth": "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js",
+    "firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js",
+    "firebase/": "https://aistudiocdn.com/firebase@^12.5.0/"
+  }
+}
+</script>
+    <style>
+      :root {
+        --white: #ffffff;
+        --black: #000000;
+        --transparent: transparent;
+        --blue-500: #3b82f6;
+        --indigo-300: #a5b4fc;
+        --blue-300: #93c5fd;
+        --violet-200: #ddd6fe;
+        --blue-400: #60a5fa;
+        --zinc-50: #fafafa;
+        --zinc-900: #18181b;
+        --slate-950: #020617;
+      }
+
+      body {
+        background-color: #020617;
+      }
+      
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      
+      @keyframes scaleIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes aurora {
+        from {
+          background-position: 50% 50%, 50% 50%;
+        }
+        to {
+          background-position: 350% 50%, 350% 50%;
+        }
+      }
+      
+      .animate-aurora {
+        animation: aurora 60s linear infinite;
+      }
+
+      .animate-fadeIn {
+        animation: fadeIn 0.3s ease-out forwards;
+      }
+
+      .animate-fadeInUp {
+        animation: fadeInUp 0.5s ease-out forwards;
+      }
+      
+      .animate-scaleIn {
+        animation: scaleIn 0.2s ease-out forwards;
+      }
+
+      .aurora-background-effect {
+          --white-gradient: repeating-linear-gradient(100deg, var(--white) 0%, var(--white) 7%, var(--transparent) 10%, var(--transparent) 12%, var(--white) 16%);
+          --dark-gradient: repeating-linear-gradient(100deg, var(--black) 0%, var(--black) 7%, var(--transparent) 10%, var(--transparent) 12%, var(--black) 16%);
+          --aurora: repeating-linear-gradient(100deg, var(--blue-500) 10%, var(--indigo-300) 15%, var(--blue-300) 20%, var(--violet-200) 25%, var(--blue-400) 30%);
+          background-image: var(--white-gradient), var(--aurora);
+          background-size: 300%, 200%;
+          background-position: 50% 50%, 50% 50%;
+          filter: blur(10px) invert(1);
+          pointer-events: none;
+          position: absolute;
+          inset: -10px;
+          opacity: 0.5;
+          will-change: transform;
+      }
+
+      .dark .aurora-background-effect {
+          background-image: var(--dark-gradient), var(--aurora);
+          filter: blur(10px) invert(0);
+      }
+
+      .aurora-background-effect::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background-image: var(--white-gradient), var(--aurora);
+          background-size: 200%, 100%;
+          animation: aurora 60s linear infinite;
+          background-attachment: fixed;
+          mix-blend-mode: difference;
+      }
+
+      .dark .aurora-background-effect::after {
+          background-image: var(--dark-gradient), var(--aurora);
+      }
+
+      .aurora-background-radial-gradient {
+          mask-image: radial-gradient(ellipse at 100% 0%, black 10%, var(--transparent) 70%);
+      }
+      
+      /* Sign-in page animations */
+      @keyframes fadeSlideIn {
+        to {
+          opacity: 1;
+          filter: blur(0px);
+          transform: translateY(0px);
+        }
+      }
+
+      @keyframes slideRightIn {
+        to {
+          opacity: 1;
+          filter: blur(0px);
+          transform: translateX(0px);
+        }
+      }
+
+      @keyframes testimonialIn {
+        to {
+          opacity: 1;
+          filter: blur(0px);
+          transform: translateY(0px) scale(1);
+        }
+      }
+
+      .animate-element {
+          opacity: 0;
+          filter: blur(4px);
+          transform: translateY(10px);
+          animation: fadeSlideIn 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+
+      .animate-slide-right {
+          opacity: 0;
+          filter: blur(8px);
+          transform: translateX(-30px);
+          animation: slideRightIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+      
+      .animate-testimonial {
+          opacity: 0;
+          filter: blur(4px);
+          transform: translateY(20px) scale(0.95);
+          animation: testimonialIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+      
+      .animate-delay-100 { animation-delay: 0.1s; }
+      .animate-delay-200 { animation-delay: 0.2s; }
+      .animate-delay-300 { animation-delay: 0.3s; }
+      .animate-delay-400 { animation-delay: 0.4s; }
+      .animate-delay-500 { animation-delay: 0.5s; }
+      .animate-delay-600 { animation-delay: 0.6s; }
+      .animate-delay-700 { animation-delay: 0.7s; }
+      .animate-delay-800 { animation-delay: 0.8s; }
+      .animate-delay-900 { animation-delay: 0.9s; }
+      .animate-delay-1000 { animation-delay: 1s; }
+      .animate-delay-1200 { animation-delay: 1.2s; }
+      .animate-delay-1400 { animation-delay: 1.4s; }
+
+      .custom-checkbox {
+          appearance: none;
+          -webkit-appearance: none;
+          width: 1.25rem;
+          height: 1.25rem;
+          border-radius: 0.5rem;
+          border: 1px solid #475569; /* slate-600 */
+          background-color: transparent;
+          position: relative;
+          cursor: pointer;
+          transition: all 0.2s ease;
+      }
+
+      .custom-checkbox:checked {
+          background-color: #7c3aed; /* violet-600 */
+          border-color: #7c3aed; /* violet-600 */
+      }
+      
+      .custom-checkbox:checked::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 0.35rem;
+          height: 0.7rem;
+          border: solid white;
+          border-width: 0 2px 2px 0;
+          transform: translate(-50%, -60%) rotate(45deg);
+      }
+    </style>
+</head>
+  <body class="text-gray-200 bg-slate-950">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
